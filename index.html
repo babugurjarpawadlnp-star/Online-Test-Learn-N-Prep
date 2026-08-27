@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Online Test Portal</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            background-color: #f4f6f9;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            padding-bottom: 60px;
+        }
+        .navbar {
+            background-color: #1a73e8;
+            color: white;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+        .card-custom {
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+            margin-top: 20px;
+        }
+        .option-btn {
+            display: block;
+            width: 100%;
+            text-align: left;
+            padding: 12px 16px;
+            margin-bottom: 10px;
+            border: 1px solid #ced4da;
+            border-radius: 8px;
+            background-color: white;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        .option-btn:hover {
+            border-color: #1a73e8;
+            background-color: #e8f0fe;
+        }
+        .option-btn.selected {
+            background-color: #1a73e8;
+            color: white;
+            border-color: #1a73e8;
+        }
+        .admin-badge {
+            background-color: #ff9800;
+            color: white;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header Navbar -->
+    <nav class="navbar navbar-dark px-3 d-flex justify-content-between">
+        <span class="navbar-brand mb-0 h1"><i class="fas fa-graduation-cap me-2"></i>Online Test Portal</span>
+        <div>
+            <span id="role-badge" class="badge bg-light text-dark me-2">Student Mode</span>
+            <button id="admin-login-btn" class="btn btn-outline-light btn-sm" onclick="openAdminModal()">
+                <i class="fas fa-user-shield me-1"></i> Admin Panel
+            </button>
+        </div>
+    </nav>
+
+    <div class="container">
+
+        <!-- STUDENT: Start Screen -->
+        <div id="student-start-screen" class="card-custom text-center">
+            <h3 id="test-title" class="mb-3">ऑनलाइन परीक्षा में आपका स्वागत है</h3>
+            <p>कुल प्रश्न: <b id="total-questions-count">0</b> | प्रत्येक सही उत्तर: <b>+4 अंक</b></p>
+            <div id="no-questions-msg" class="alert alert-warning d-none">
+                अभी तक कोई प्रश्न नहीं जोड़ा गया है। कृपया एडमिन से संपर्क करें।
+            </div>
+            <button id="start-btn" class="btn btn-primary btn-lg mt-3" onclick="startStudentTest()">
+                <i class="fas fa-play me-2"></i> टेस्ट शुरू करें
+            </button>
+        </div>
+
+        <!-- STUDENT: Quiz Screen -->
+        <div id="quiz-screen" class="card-custom" style="display: none;">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="text-secondary" id="question-number">प्रश्न 1</h5>
+                <span class="badge bg-success">+4.0 Marks</span>
+            </div>
+            
+            <div class="question-text mb-4 fs-5" id="question-text"></div>
+            <div id="options-container"></div>
+
+            <div class="d-flex justify-content-between mt-4">
+                <button class="btn btn-secondary" id="prev-btn" onclick="prevQuestion()" disabled>
+                    <i class="fas fa-arrow-left me-1"></i> पिछला
+                </button>
+                <button class="btn btn-danger" onclick="submitTest()">
+                    सबमिट करें <i class="fas fa-paper-plane ms-1"></i>
+                </button>
+                <button class="btn btn-primary" id="next-btn" onclick="nextQuestion()">
+                    अगला <i class="fas fa-arrow-right ms-1"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- STUDENT: Result Screen -->
+        <div id="result-screen" class="card-custom text-center" style="display: none;">
+            <h3 class="text-success mb-3"><i class="fas fa-check-circle me-2"></i>टेस्ट सबमिट हो गया!</h3>
+            <p class="fs-4">आपका कुल स्कोर: <b id="final-score" class="text-primary">0</b></p>
+            <button class="btn btn-outline-primary mt-2" onclick="location.reload()">होम पर जाएँ</button>
+        </div>
+
+        <!-- ADMIN PANEL SCREEN -->
+        <div id="admin-panel" class="card-custom" style="display: none;">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4><i class="fas fa-tools me-2"></i>Admin Dashboard (प्रश्न प्रबंधन)</h4>
+                <button class="btn btn-outline-danger btn-sm" onclick="logoutAdmin()">लॉगआउट</button>
+            </div>
+
+            <!-- Add Question Form -->
+            <div class="card p-3 mb-4 bg-light border-0">
+                <h5>नया प्रश्न जोड़ें</h5>
+                <div class="mb-3">
+                    <label class="form-label">प्रश्न (Question):</label>
+                    <textarea id="q-text" class="form-control" rows="2" placeholder="यहाँ अपना सवाल लिखें..."></textarea>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-md-6">
+                        <input type="text" id="opt-0" class="form-control" placeholder="Option A">
+                    </div>
+                    <div class="col-md-6">
+                        <input type="text" id="opt-1" class="form-control" placeholder="Option B">
+                    </div>
+                    <div class="col-md-6">
+                        <input type="text" id="opt-2" class="form-control" placeholder="Option C">
+                    </div>
+                    <div class="col-md-6">
+                        <input type="text" id="opt-3" class="form-control" placeholder="Option D">
+                    </div>
+                </div>
+                <div class="row g-2 align-items-center">
+                    <div class="col-md-6">
+                        <label class="form-label">सही विकल्प (Correct Option):</label>
+                        <select id="correct-opt" class="form-select">
+                            <option value="0">Option A</option>
+                            <option value="1">Option B</option>
+                            <option value="2">Option C</option>
+                            <option value="3">Option D</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 d-flex align-items-end mt-3">
+                        <button class="btn btn-success w-100" onclick="addQuestion()">
+                            <i class="fas fa-plus me-1"></i> प्रश्न जोड़ें
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Questions List -->
+            <h5>जोड़े गए प्रश्न (<span id="admin-q-count">0</span>)</h5>
+            <ul id="admin-q-list" class="list-group mb-4"></ul>
+
+            <!-- Generate Student Link -->
+            <div class="alert alert-info">
+                <h6><i class="fas fa-share-alt me-2"></i>छात्रों के लिए लिंक जनरेट करें:</h6>
+                <p class="small text-muted mb-2">प्रश्न जोड़ने के बाद नीचे दिए बटन पर क्लिक करें और लिंक छात्रों को व्हाट्सएप/टेलीग्राम पर भेजें।</p>
+                <div class="input-group">
+                    <input type="text" id="student-share-link" class="form-control" readonly placeholder="यहाँ लिंक दिखाई देगा...">
+                    <button class="btn btn-primary" onclick="copyStudentLink()">
+                        <i class="fas fa-copy me-1"></i> कॉपी करें
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Admin Password Modal -->
+    <div class="modal fade" id="adminModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Admin Login</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <label class="form-label">एडमिन पासवर्ड दर्ज करें:</label>
+                    <input type="password" id="admin-pass-input" class="form-control" placeholder="Default Pass: 1234">
+                    <div id="login-error" class="text-danger small mt-2 d-none">गलत पासवर्ड!</div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-primary" onclick="verifyAdmin()">लॉगिन करें</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS & App Logic -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const ADMIN_PASSWORD = "0001"; // 
+        let questions = [];
+        let currentIndex = 0;
+        let selectedAnswers = {};
+
+        // Helper: Unicode Safe Encoding / Decoding
+        function encodeData(obj) {
+            return encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(obj)))));
+        }
+        function decodeData(str) {
+            try {
+                return JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(str)))));
+            } catch(e) {
+                return null;
+            }
+        }
+
+        // Window Load Logic
+        window.onload = function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const testData = urlParams.get('test');
+
+            if (testData) {
+                // Shared Student Link Mode
+                const decoded = decodeData(testData);
+                if (decoded && Array.isArray(decoded)) {
+                    questions = decoded;
+                }
+                document.getElementById('admin-login-btn').style.display = 'none'; // Hide Admin button for students
+            } else {
+                // LocalStorage Fallback
+                const localData = localStorage.getItem('my_quiz_questions');
+                if (localData) {
+                    questions = JSON.parse(localData);
+                }
+            }
+
+            document.getElementById('total-questions-count').innerText = questions.length;
+            if (questions.length === 0) {
+                document.getElementById('start-btn').disabled = true;
+                document.getElementById('no-questions-msg').classList.remove('d-none');
+            }
+        };
+
+        // Admin Functions
+        function openAdminModal() {
+            new bootstrap.Modal(document.getElementById('adminModal')).show();
+        }
+
+        function verifyAdmin() {
+            const pass = document.getElementById('admin-pass-input').value;
+            if (pass === ADMIN_PASSWORD) {
+                bootstrap.Modal.getInstance(document.getElementById('adminModal')).hide();
+                showAdminPanel();
+            } else {
+                document.getElementById('login-error').classList.remove('d-none');
+            }
+        }
+
+        function showAdminPanel() {
+            document.getElementById('student-start-screen').style.display = 'none';
+            document.getElementById('quiz-screen').style.display = 'none';
+            document.getElementById('result-screen').style.display = 'none';
+            document.getElementById('admin-panel').style.display = 'block';
+            document.getElementById('role-badge').className = "badge bg-warning text-dark me-2";
+            document.getElementById('role-badge').innerText = "Admin Mode";
+            renderAdminQuestions();
+            updateShareLink();
+        }
+
+        function logoutAdmin() {
+            location.href = window.location.pathname; // Reset page
+        }
+
+        function addQuestion() {
+            const qText = document.getElementById('q-text').value.trim();
+            const o0 = document.getElementById('opt-0').value.trim();
+            const o1 = document.getElementById('opt-1').value.trim();
+            const o2 = document.getElementById('opt-2').value.trim();
+            const o3 = document.getElementById('opt-3').value.trim();
+            const correct = parseInt(document.getElementById('correct-opt').value);
+
+            if (!qText || !o0 || !o1 || !o2 || !o3) {
+                alert("कृपया प्रश्न और सभी 4 विकल्प भरें!");
+                return;
+            }
+
+            questions.push({
+                question: qText,
+                options: [o0, o1, o2, o3],
+                answer: correct
+            });
+
+            // Reset Form
+            document.getElementById('q-text').value = '';
+            document.getElementById('opt-0').value = '';
+            document.getElementById('opt-1').value = '';
+            document.getElementById('opt-2').value = '';
+            document.getElementById('opt-3').value = '';
+
+            localStorage.setItem('my_quiz_questions', JSON.stringify(questions));
+            renderAdminQuestions();
+            updateShareLink();
+        }
+
+        function deleteQuestion(index) {
+            questions.splice(index, 1);
+            localStorage.setItem('my_quiz_questions', JSON.stringify(questions));
+            renderAdminQuestions();
+            updateShareLink();
+        }
+
+        function renderAdminQuestions() {
+            const list = document.getElementById('admin-q-list');
+            document.getElementById('admin-q-count').innerText = questions.length;
+            list.innerHTML = '';
+
+            questions.forEach((q, i) => {
+                list.innerHTML += `
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <b>Q${i+1}: ${q.question}</b>
+                            <div class="small text-muted">सही उत्तर: ${q.options[q.answer]}</div>
+                        </div>
+                        <button class="btn btn-outline-danger btn-sm" onclick="deleteQuestion(${i})">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </li>
+                `;
+            });
+        }
+
+        function updateShareLink() {
+            if (questions.length === 0) {
+                document.getElementById('student-share-link').value = '';
+                return;
+            }
+            const encoded = encodeData(questions);
+            const baseUrl = window.location.href.split('?')[0];
+            const fullLink = `${baseUrl}?test=${encoded}`;
+            document.getElementById('student-share-link').value = fullLink;
+        }
+
+        function copyStudentLink() {
+            const linkInput = document.getElementById('student-share-link');
+            if (!linkInput.value) {
+                alert("पहले कुछ प्रश्न जोड़ें!");
+                return;
+            }
+            linkInput.select();
+            document.execCommand('copy');
+            alert("स्टूडेंट टेस्ट लिंक कॉपी हो गया है! अब आप इसे छात्रों के साथ शेयर कर सकते हैं।");
+        }
+
+        // Student Test Functions
+        function startStudentTest() {
+            document.getElementById('student-start-screen').style.display = 'none';
+            document.getElementById('quiz-screen').style.display = 'block';
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const q = questions[currentIndex];
+            document.getElementById('question-number').innerText = `प्रश्न ${currentIndex + 1} / ${questions.length}`;
+            document.getElementById('question-text').innerText = q.question;
+
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+
+            q.options.forEach((opt, idx) => {
+                const isSelected = selectedAnswers[currentIndex] === idx ? 'selected' : '';
+                container.innerHTML += `
+                    <button class="option-btn ${isSelected}" onclick="selectOption(${idx})">
+                        <b>${String.fromCharCode(65 + idx)}.</b> ${opt}
+                    </button>
+                `;
+            });
+
+            document.getElementById('prev-btn').disabled = currentIndex === 0;
+            document.getElementById('next-btn').innerText = currentIndex === questions.length - 1 ? 'समाप्त' : 'अगला';
+        }
+
+        function selectOption(idx) {
+            selectedAnswers[currentIndex] = idx;
+            loadQuestion();
+        }
+
+        function nextQuestion() {
+            if (currentIndex < questions.length - 1) {
+                currentIndex++;
+                loadQuestion();
+            }
+        }
+
+        function prevQuestion() {
+            if (currentIndex > 0) {
+                currentIndex--;
+                loadQuestion();
+            }
+        }
+
+        function submitTest() {
+            if (confirm("क्या आप वाकई अपना टेस्ट सबमिट करना चाहते हैं?")) {
+                let score = 0;
+                questions.forEach((q, idx) => {
+                    if (selectedAnswers[idx] === q.answer) {
+                        score += 4;
+                    }
+                });
+
+                document.getElementById('quiz-screen').style.display = 'none';
+                document.getElementById('result-screen').style.display = 'block';
+                document.getElementById('final-score').innerText = `${score} / ${questions.length * 4}`;
+            }
+        }
+    </script>
+</body>
+</html>
